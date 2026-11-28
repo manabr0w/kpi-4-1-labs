@@ -66,7 +66,7 @@ adv-down: ## Зупинити розширену топологію
 	$(COMPOSE_ADV) down -v
 
 clean: down adv-down ## Прибрати все: обидві топології + ручні контейнери/мережу з кроків 3–8
-	-docker rm -f proxy app db 2>/dev/null
-	-docker network rm lab1-net 2>/dev/null
+	@docker rm -f proxy app db >/dev/null 2>&1 || true
+	@docker network rm lab1-net >/dev/null 2>&1 || true
 
 reset: clean all ## Повне відтворення з нуля (для скріну «відтворюваність»)
