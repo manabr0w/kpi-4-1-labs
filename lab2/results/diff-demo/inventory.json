@@ -1,0 +1,171 @@
+{
+  "host": "lab2-vm",
+  "project": "lab1",
+  "collected_at": "2026-11-30T19:26:29Z",
+  "cli": {
+    "source": "cli",
+    "host": "lab2-vm",
+    "project": "lab1",
+    "collected_at": "2026-11-30T19:26:04Z",
+    "containers": [
+      {
+        "service": "app",
+        "id": "c907a26b86d52850bedd446381ef898a9d49bf0a5c951a660088ccceb4aee0b2",
+        "name": "lab1-app-1",
+        "image": "lab1-app:1.0",
+        "state": "running",
+        "started_at": "2026-11-30T19:22:03Z",
+        "networks": {
+          "lab1-net": "172.28.0.3"
+        },
+        "ports": []
+      },
+      {
+        "service": "db",
+        "id": "64dceb6f84e8c6fcd3353687446f95aac766ac31aacca9300a5a0980693777af",
+        "name": "lab1-db-1",
+        "image": "redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe",
+        "state": "running",
+        "started_at": "2026-11-30T19:22:03Z",
+        "networks": {
+          "lab1-net": "172.28.0.2"
+        },
+        "ports": []
+      },
+      {
+        "service": "proxy",
+        "id": "6e5b094a9cefb9a082515b3c7d602f164ceff97b4531bfb27f6579d284e28f23",
+        "name": "lab1-proxy-1",
+        "image": "nginx:1.30.7-alpine@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54193075997b3a97e3",
+        "state": "running",
+        "started_at": "2026-11-30T19:22:03Z",
+        "networks": {
+          "lab1-net": "172.28.0.4"
+        },
+        "ports": [
+          "80/tcp -> 0.0.0.0:8080",
+          "80/tcp -> [::]:8080"
+        ]
+      }
+    ]
+  },
+  "api": {
+    "source": "api",
+    "host": "lab2-vm",
+    "project": "lab1",
+    "collected_at": "2026-11-30T19:26:19Z",
+    "containers": [
+      {
+        "service": "app",
+        "id": "c907a26b86d52850bedd446381ef898a9d49bf0a5c951a660088ccceb4aee0b2",
+        "name": "lab1-app-1",
+        "image": "lab1-app:1.0",
+        "state": "running",
+        "started_at": "2026-11-30T19:22:03Z",
+        "networks": {
+          "lab1-net": "172.28.0.3"
+        },
+        "ports": []
+      },
+      {
+        "service": "db",
+        "id": "64dceb6f84e8c6fcd3353687446f95aac766ac31aacca9300a5a0980693777af",
+        "name": "lab1-db-1",
+        "image": "redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe",
+        "state": "exited",
+        "started_at": "2026-11-30T19:22:03Z",
+        "networks": {
+          "lab1-net": ""
+        },
+        "ports": []
+      },
+      {
+        "service": "proxy",
+        "id": "6e5b094a9cefb9a082515b3c7d602f164ceff97b4531bfb27f6579d284e28f23",
+        "name": "lab1-proxy-1",
+        "image": "nginx:1.30.7-alpine@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54193075997b3a97e3",
+        "state": "running",
+        "started_at": "2026-11-30T19:22:03Z",
+        "networks": {
+          "lab1-net": "172.28.0.4"
+        },
+        "ports": [
+          "80/tcp -> 0.0.0.0:8080",
+          "80/tcp -> [::]:8080"
+        ]
+      }
+    ]
+  },
+  "network_table": {
+    "lab1-net": [
+      {
+        "name": "lab1-app-1",
+        "ip": "172.28.0.3"
+      },
+      {
+        "name": "lab1-db-1",
+        "ip": ""
+      },
+      {
+        "name": "lab1-proxy-1",
+        "ip": "172.28.0.4"
+      }
+    ]
+  },
+  "port_policy": {
+    "status": "meets requirements",
+    "violations": []
+  },
+  "http": {
+    "requests": [
+      {
+        "ok": false,
+        "status": null,
+        "elapsed": null,
+        "body": null,
+        "error": "ReadTimeout: HTTPConnectionPool(host='127.0.0.1', port=18080): Read timed out. (read timeout=5)"
+      },
+      {
+        "ok": false,
+        "status": null,
+        "elapsed": null,
+        "body": null,
+        "error": "ReadTimeout: HTTPConnectionPool(host='127.0.0.1', port=18080): Read timed out. (read timeout=5)"
+      }
+    ],
+    "proxy_to_app": false,
+    "app_to_db": false
+  },
+  "comparison": {
+    "matched": [
+      "64dceb6f84e8c6fcd3353687446f95aac766ac31aacca9300a5a0980693777af",
+      "6e5b094a9cefb9a082515b3c7d602f164ceff97b4531bfb27f6579d284e28f23",
+      "c907a26b86d52850bedd446381ef898a9d49bf0a5c951a660088ccceb4aee0b2"
+    ],
+    "only_cli": [],
+    "only_api": [],
+    "diffs": [
+      {
+        "id": "64dceb6f84e8c6fcd3353687446f95aac766ac31aacca9300a5a0980693777af",
+        "name": "lab1-db-1",
+        "field": "state",
+        "cli": "running",
+        "api": "exited"
+      },
+      {
+        "id": "64dceb6f84e8c6fcd3353687446f95aac766ac31aacca9300a5a0980693777af",
+        "name": "lab1-db-1",
+        "field": "networks",
+        "cli": {
+          "lab1-net": "172.28.0.2"
+        },
+        "api": {
+          "lab1-net": ""
+        }
+      }
+    ],
+    "verdicts": {
+      "64dceb6f84e8c6fcd3353687446f95aac766ac31aacca9300a5a0980693777af": "state changed between polls (fresh CLI and API data match)"
+    }
+  }
+}

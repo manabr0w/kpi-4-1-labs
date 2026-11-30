@@ -1,0 +1,158 @@
+{
+  "host": "lab2-vm",
+  "project": "lab1",
+  "collected_at": "2026-11-30T19:25:43Z",
+  "cli": {
+    "source": "cli",
+    "host": "lab2-vm",
+    "project": "lab1",
+    "collected_at": "2026-11-30T19:25:42Z",
+    "containers": [
+      {
+        "service": "app",
+        "id": "c907a26b86d52850bedd446381ef898a9d49bf0a5c951a660088ccceb4aee0b2",
+        "name": "lab1-app-1",
+        "image": "lab1-app:1.0",
+        "state": "running",
+        "started_at": "2026-11-30T19:22:03Z",
+        "networks": {
+          "lab1-net": "172.28.0.3"
+        },
+        "ports": []
+      },
+      {
+        "service": "db",
+        "id": "64dceb6f84e8c6fcd3353687446f95aac766ac31aacca9300a5a0980693777af",
+        "name": "lab1-db-1",
+        "image": "redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe",
+        "state": "running",
+        "started_at": "2026-11-30T19:22:03Z",
+        "networks": {
+          "lab1-net": "172.28.0.2"
+        },
+        "ports": []
+      },
+      {
+        "service": "proxy",
+        "id": "6e5b094a9cefb9a082515b3c7d602f164ceff97b4531bfb27f6579d284e28f23",
+        "name": "lab1-proxy-1",
+        "image": "nginx:1.30.7-alpine@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54193075997b3a97e3",
+        "state": "running",
+        "started_at": "2026-11-30T19:22:03Z",
+        "networks": {
+          "lab1-net": "172.28.0.4"
+        },
+        "ports": [
+          "80/tcp -> 0.0.0.0:8080",
+          "80/tcp -> [::]:8080"
+        ]
+      }
+    ]
+  },
+  "api": {
+    "source": "api",
+    "host": "lab2-vm",
+    "project": "lab1",
+    "collected_at": "2026-11-30T19:25:43Z",
+    "containers": [
+      {
+        "service": "app",
+        "id": "c907a26b86d52850bedd446381ef898a9d49bf0a5c951a660088ccceb4aee0b2",
+        "name": "lab1-app-1",
+        "image": "lab1-app:1.0",
+        "state": "running",
+        "started_at": "2026-11-30T19:22:03Z",
+        "networks": {
+          "lab1-net": "172.28.0.3"
+        },
+        "ports": []
+      },
+      {
+        "service": "db",
+        "id": "64dceb6f84e8c6fcd3353687446f95aac766ac31aacca9300a5a0980693777af",
+        "name": "lab1-db-1",
+        "image": "redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe",
+        "state": "running",
+        "started_at": "2026-11-30T19:22:03Z",
+        "networks": {
+          "lab1-net": "172.28.0.2"
+        },
+        "ports": []
+      },
+      {
+        "service": "proxy",
+        "id": "6e5b094a9cefb9a082515b3c7d602f164ceff97b4531bfb27f6579d284e28f23",
+        "name": "lab1-proxy-1",
+        "image": "nginx:1.30.7-alpine@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54193075997b3a97e3",
+        "state": "running",
+        "started_at": "2026-11-30T19:22:03Z",
+        "networks": {
+          "lab1-net": "172.28.0.4"
+        },
+        "ports": [
+          "80/tcp -> 0.0.0.0:8080",
+          "80/tcp -> [::]:8080"
+        ]
+      }
+    ]
+  },
+  "network_table": {
+    "lab1-net": [
+      {
+        "name": "lab1-app-1",
+        "ip": "172.28.0.3"
+      },
+      {
+        "name": "lab1-db-1",
+        "ip": "172.28.0.2"
+      },
+      {
+        "name": "lab1-proxy-1",
+        "ip": "172.28.0.4"
+      }
+    ]
+  },
+  "port_policy": {
+    "status": "meets requirements",
+    "violations": []
+  },
+  "http": {
+    "requests": [
+      {
+        "ok": true,
+        "status": 200,
+        "elapsed": 0.0018,
+        "body": {
+          "container": "c907a26b86d5",
+          "service": "app",
+          "visits": 7
+        },
+        "error": null
+      },
+      {
+        "ok": true,
+        "status": 200,
+        "elapsed": 0.0014,
+        "body": {
+          "container": "c907a26b86d5",
+          "service": "app",
+          "visits": 8
+        },
+        "error": null
+      }
+    ],
+    "proxy_to_app": true,
+    "app_to_db": true
+  },
+  "comparison": {
+    "matched": [
+      "64dceb6f84e8c6fcd3353687446f95aac766ac31aacca9300a5a0980693777af",
+      "6e5b094a9cefb9a082515b3c7d602f164ceff97b4531bfb27f6579d284e28f23",
+      "c907a26b86d52850bedd446381ef898a9d49bf0a5c951a660088ccceb4aee0b2"
+    ],
+    "only_cli": [],
+    "only_api": [],
+    "diffs": [],
+    "verdicts": {}
+  }
+}
