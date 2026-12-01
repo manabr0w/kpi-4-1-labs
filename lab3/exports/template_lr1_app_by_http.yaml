@@ -1,0 +1,63 @@
+zabbix_export:
+  version: '7.0'
+  template_groups:
+    - uuid: aed2298503a54a90b8e5c36cae6337af
+      name: Templates/Lab3
+  templates:
+    - uuid: 6100fb09541e44118b9dd857a5bf1518
+      template: 'LR1 App by HTTP'
+      name: 'LR1 App by HTTP'
+      description: 'Lab 3 custom template: Lab 1 application over HTTP with a macro-based threshold.'
+      groups:
+        - name: Templates/Lab3
+      items:
+        - uuid: 913becef12e14b6fae8cd66e18796622
+          name: 'LR1 app: raw response'
+          type: HTTP_AGENT
+          key: lr1.app.raw
+          delay: 30s
+          history: 1d
+          value_type: TEXT
+          trends: '0'
+          timeout: 5s
+          url: '{$LR1.URL}'
+          tags:
+            - tag: component
+              value: lr1-app
+        - uuid: 11c6773dbb50476d9dd8bf0a4e8a5ae6
+          name: 'LR1 app: visits counter'
+          type: DEPENDENT
+          key: lr1.app.visits
+          delay: '0'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.visits
+          master_item:
+            key: lr1.app.raw
+          tags:
+            - tag: component
+              value: lr1-app
+        - uuid: b98f3659e08548bb9ec5bbdbbb23a79b
+          name: 'LR1 app: visits growth between checks'
+          type: CALCULATED
+          key: lr1.app.visits.delta
+          delay: 30s
+          value_type: FLOAT
+          params: 'last(//lr1.app.visits)-last(//lr1.app.visits,#2)'
+          tags:
+            - tag: component
+              value: lr1-app
+          triggers:
+            - uuid: a6e94203fcc04c24881441b42090ffd1
+              expression: 'last(/LR1 App by HTTP/lr1.app.visits.delta)>{$LR1.VISITS.DELTA.MAX}'
+              name: 'LR1 app: visits grow faster than {$LR1.VISITS.DELTA.MAX} per check'
+              priority: WARNING
+              description: 'Threshold comes from the {$LR1.VISITS.DELTA.MAX} macro (template or host level).'
+      macros:
+        - macro: '{$LR1.URL}'
+          value: 'http://host.docker.internal:8080/'
+          description: 'Lab 1 web proxy URL'
+        - macro: '{$LR1.VISITS.DELTA.MAX}'
+          value: '100'
+          description: 'Max visits counter growth between two checks'

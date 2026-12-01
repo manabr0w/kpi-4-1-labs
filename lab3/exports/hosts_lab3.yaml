@@ -1,0 +1,110 @@
+zabbix_export:
+  version: '7.0'
+  host_groups:
+    - uuid: 6c8fc9a7ac2d407ab755f6aaaabcff0b
+      name: Lab3/Applications
+    - uuid: a81273691484406aaffabb77da87c6fd
+      name: 'Lab3/Docker hosts'
+    - uuid: f6f489b59c7d448eba4603b91320c0cf
+      name: 'Lab3/Network devices'
+  hosts:
+    - host: lab3-docker-host
+      name: lab3-docker-host
+      templates:
+        - name: 'Docker by Zabbix agent 2'
+        - name: 'Linux by Zabbix agent'
+      groups:
+        - name: 'Lab3/Docker hosts'
+      interfaces:
+        - useip: 'NO'
+          ip: ''
+          dns: zabbix-agent
+          interface_ref: if1
+      items:
+        - name: 'LR1 db container: info'
+          key: 'docker.container_info[lab1-db-1]'
+          delay: 30s
+          history: 1d
+          value_type: TEXT
+          trends: '0'
+          interface_ref: if1
+          tags:
+            - tag: component
+              value: lr1-db
+        - name: 'LR1 db container: running'
+          type: DEPENDENT
+          key: lr1.db.running
+          delay: '0'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.State.Running
+            - type: BOOL_TO_DECIMAL
+              parameters:
+                - ''
+          master_item:
+            key: 'docker.container_info[lab1-db-1]'
+          tags:
+            - tag: component
+              value: lr1-db
+          triggers:
+            - expression: 'last(/lab3-docker-host/lr1.db.running)=0 or nodata(/lab3-docker-host/lr1.db.running,2m)=1'
+              name: 'LR1 db container is stopped or missing'
+              priority: HIGH
+              description: 'Running=0 means the container is stopped; no data for 2m (4 polls) means it is gone.'
+              tags:
+                - tag: component
+                  value: lr1-db
+      inventory_mode: DISABLED
+    - host: lr1-app
+      name: lr1-app
+      templates:
+        - name: 'LR1 App by HTTP'
+      groups:
+        - name: Lab3/Applications
+      httptests:
+        - name: 'LR1 app'
+          delay: 30s
+          steps:
+            - name: 'Front page'
+              url: 'http://host.docker.internal:8080/'
+              timeout: 10s
+              status_codes: '200'
+          tags:
+            - tag: component
+              value: lr1-app
+      inventory_mode: DISABLED
+    - host: net-device-01
+      name: net-device-01
+      templates:
+        - name: 'Network Generic Device by SNMP'
+      groups:
+        - name: 'Lab3/Network devices'
+      interfaces:
+        - type: SNMP
+          useip: 'NO'
+          ip: ''
+          dns: net-device
+          port: '161'
+          details:
+            community: '{$SNMP_COMMUNITY}'
+          interface_ref: if1
+      macros:
+        - macro: '{$SNMP_COMMUNITY}'
+          type: SECRET_TEXT
+      inventory_mode: DISABLED
+  triggers:
+    - expression: 'last(/lr1-app/web.test.rspcode[LR1 app,Front page])<>200'
+      name: 'LR1 app is unavailable through the web proxy (HTTP code is not 200)'
+      priority: HIGH
+      description: 'Any code other than 200 (including 0 on timeout) means users cannot get the page.'
+      tags:
+        - tag: component
+          value: lr1-app
+    - expression: 'max(/net-device-01/zabbix[host,snmp,available],3m)=0'
+      name: 'SNMP device net-device-01 is unreachable'
+      priority: AVERAGE
+      description: 'No successful SNMP poll for 3 minutes; a single lost UDP request is not an incident.'
+      tags:
+        - tag: component
+          value: network

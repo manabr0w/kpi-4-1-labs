@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-02",
+  "events": [
+    {
+      "problem": "LR1 db container is stopped or missing",
+      "stopped_at": "00:14:17",
+      "problem_at": "00:14:21",
+      "detection_delay_s": 3,
+      "started_at": "00:15:38",
+      "resolved_at": "00:15:51",
+      "recovery_delay_s": 13
+    },
+    {
+      "problem": "LR1 app is unavailable through the web proxy (HTTP code is not 200)",
+      "stopped_at": "00:14:17",
+      "problem_at": "00:14:36",
+      "detection_delay_s": 18,
+      "started_at": "00:15:38",
+      "resolved_at": "00:16:01",
+      "recovery_delay_s": 23
+    }
+  ]
+}

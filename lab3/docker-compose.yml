@@ -1,0 +1,105 @@
+name: lab3
+
+x-zabbix-db-env: &zabbix-db-env
+  POSTGRES_USER: zabbix
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+  POSTGRES_DB: zabbix
+
+services:
+  zabbix-db:
+    image: postgres:16.16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+    environment: *zabbix-db-env
+    volumes:
+      - zabbix-db-data:/var/lib/postgresql/data
+    networks: [monitoring]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zabbix -d zabbix"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  zabbix-server:
+    image: zabbix/zabbix-server-pgsql:alpine-7.0.32@sha256:401dc90cff398aaf6a0fa72625f4b9b57407e61231f94e13e7f4e68aeff0c42c
+    environment:
+      <<: *zabbix-db-env
+      DB_SERVER_HOST: zabbix-db
+    extra_hosts:
+      # The agent runs in the host network namespace and listens on the monitoring gateway IP.
+      - "zabbix-agent:172.30.0.1"
+      # Lab 1 web proxy is published on the host (port 8080); reached via the gateway.
+      - "host.docker.internal:host-gateway"
+    networks: [monitoring]
+    depends_on:
+      zabbix-db:
+        condition: service_healthy
+
+  zabbix-web:
+    image: zabbix/zabbix-web-nginx-pgsql:alpine-7.0.32@sha256:a54ce2e19aaf0a61609e4bbc7ec01c16bef504e6e1c51e3854120ac76d2dbaeb
+    environment:
+      <<: *zabbix-db-env
+      DB_SERVER_HOST: zabbix-db
+      ZBX_SERVER_HOST: zabbix-server
+      PHP_TZ: Europe/Kyiv
+    ports:
+      - "127.0.0.1:8081:8080"
+    networks: [monitoring]
+    depends_on: [zabbix-server]
+
+  zabbix-agent:
+    image: zabbix/zabbix-agent2:alpine-7.0.32@sha256:aa8fa07dbd41e148b6156555bf10ba6d928efa40f9a4632d6787fb90d4756679
+    network_mode: host
+    pid: host
+    group_add:
+      - "${DOCKER_GID}"
+    environment:
+      ZBX_HOSTNAME: lab3-docker-host
+      ZBX_LISTENIP: 172.30.0.1
+      ZBX_PASSIVESERVERS: 172.30.0.0/24
+      ZBX_ACTIVE_ALLOW: "false"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on: [zabbix-server]
+
+  net-device:
+    build: ./snmpd
+    image: lab3-snmpd:1.0
+    hostname: net-device-01
+    environment:
+      SNMP_COMMUNITY: ${SNMP_COMMUNITY}
+      SNMP_ALLOWED_NET: 172.30.0.0/24
+    networks: [monitoring]
+
+  grafana:
+    image: grafana/grafana:12.4.9@sha256:9b58461280b4d2992d4399823c9427d0fcf5f0fd7f376c93f2dea876158b867b
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_ADMIN_PASSWORD}
+      GF_INSTALL_PLUGINS: alexanderzobnin-zabbix-app 6.10.3
+      ZBX_GRAFANA_USER: ${ZBX_GRAFANA_USER}
+      ZBX_GRAFANA_PASSWORD: ${ZBX_GRAFANA_PASSWORD}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    networks: [monitoring]
+    depends_on: [zabbix-web]
+
+  mailpit:
+    image: axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+    ports:
+      - "127.0.0.1:8025:8025"
+    networks: [monitoring]
+
+networks:
+  monitoring:
+    name: lab3-monitoring
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+          gateway: 172.30.0.1
+
+volumes:
+  zabbix-db-data:
+  grafana-data:
