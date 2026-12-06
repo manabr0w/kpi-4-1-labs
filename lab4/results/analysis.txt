@@ -1,0 +1,87 @@
+
+===== normal.pcap: 25 packets
+
+===== database.pcap: 3 packets
+
+===== failure.pcap: 12 packets
+
+===== recovered.pcap: 22 packets
+
+--- normal.pcap | filter: dns
+frame.number  dns.id  dns.flags.response  dns.qry.name  dns.qry.type  dns.a
+1             0x3c02  False               app           1             
+2             0x3c02  True                app           1             172.28.0.3
+
+--- normal.pcap | filter: tcp.flags.syn == 1 || (tcp.flags.ack == 1 && tcp.seq == 1 && tcp.ack == 1 && tcp.len == 0)
+frame.number  tcp.stream  ip.src      tcp.srcport  ip.dst      tcp.dstport  _ws.col.info
+3             0           172.28.0.1  41846        172.28.0.4  80           41846 → 80 [SYN] Seq=0 Win=64240 Len=0 MSS=1460 SACK_PERM TSval=954008417 TSecr=0 WS=1024
+4             0           172.28.0.4  80           172.28.0.1  41846        80 → 41846 [SYN, ACK] Seq=0 Ack=1 Win=65160 Len=0 MSS=1460 SACK_PERM TSval=3183144824 TSecr=954008417 WS=1024
+5             0           172.28.0.1  41846        172.28.0.4  80           41846 → 80 [ACK] Seq=1 Ack=1 Win=64512 Len=0 TSval=954008417 TSecr=3183144824
+8             1           172.28.0.4  58602        172.28.0.3  8000         58602 → 8000 [SYN] Seq=0 Win=64240 Len=0 MSS=1460 SACK_PERM TSval=3341497002 TSecr=0 WS=1024
+9             1           172.28.0.3  8000         172.28.0.4  58602        8000 → 58602 [SYN, ACK] Seq=0 Ack=1 Win=65160 Len=0 MSS=1460 SACK_PERM TSval=3690365537 TSecr=3341497002 WS=1024
+10            1           172.28.0.4  58602        172.28.0.3  8000         58602 → 8000 [ACK] Seq=1 Ack=1 Win=64512 Len=0 TSval=3341497002 TSecr=3690365537
+
+--- normal.pcap | filter: http
+frame.number  tcp.stream  ip.src      tcp.srcport  ip.dst      tcp.dstport  http.request.method  http.request.uri  http.response.code  http.response.phrase
+6             0           172.28.0.1  41846        172.28.0.4  80           GET                  /                                     
+11            1           172.28.0.4  58602        172.28.0.3  8000         GET                  /                                     
+15            1           172.28.0.3  8000         172.28.0.4  58602                                               200                 OK
+20            0           172.28.0.4  80           172.28.0.1  41846                                               200                 OK
+
+--- normal.pcap | TCP conversations
+172.28.0.4:58602           <-> 172.28.0.3:8000                  6 643 bytes       7 608 bytes      13 1251 bytes     0.042240000         0.0008
+172.28.0.1:41846           <-> 172.28.0.4:80                    4 508 bytes       6 518 bytes      10 1026 bytes     0.042066000         0.0011
+
+--- database.pcap | filter: tcp.port == 6379
+frame.number  tcp.stream  ip.src      tcp.srcport  ip.dst      tcp.dstport  _ws.col.info
+1             0           172.28.0.3  56620        172.28.0.2  6379         Request: INCRBY visits 1
+2             0           172.28.0.2  6379         172.28.0.3  56620        Response: 600
+3             0           172.28.0.3  56620        172.28.0.2  6379         56620 → 6379 [ACK] Seq=36 Ack=7 Win=63 Len=0 TSval=989551464 TSecr=116198023
+
+--- database.pcap | filter: resp
+frame.number  tcp.stream  ip.src      tcp.srcport  ip.dst      tcp.dstport  _ws.col.info
+1             0           172.28.0.3  56620        172.28.0.2  6379         Request: INCRBY visits 1
+2             0           172.28.0.2  6379         172.28.0.3  56620        Response: 600
+
+--- database.pcap | Follow TCP Stream (ascii) of the Redis connection
+Node 0: 172.28.0.3:56620
+Node 1: 172.28.0.2:6379
+35
+*3
+$6
+INCRBY
+$6
+visits
+$1
+1
+
+	6
+:600
+
+===================================================================
+
+--- failure.pcap | filter: http.response.code == 502 || (http.request && tcp)
+frame.number  tcp.stream  ip.src      tcp.srcport  ip.dst      tcp.dstport  http.request.method  http.request.uri  http.response.code  http.response.phrase
+4             0           172.28.0.1  50170        172.28.0.4  80           GET                  /                                     
+8             0           172.28.0.4  80           172.28.0.1  50170                                               502                 Bad Gateway
+
+--- failure.pcap | filter: tcp.flags.syn == 1 || tcp.flags.reset == 1
+frame.number  tcp.stream  ip.src      tcp.srcport  ip.dst      tcp.dstport  _ws.col.info
+1             0           172.28.0.1  50170        172.28.0.4  80           50170 → 80 [SYN] Seq=0 Win=64240 Len=0 MSS=1460 SACK_PERM TSval=2954149535 TSecr=0 WS=1024
+2             0           172.28.0.4  80           172.28.0.1  50170        80 → 50170 [SYN, ACK] Seq=0 Ack=1 Win=65160 Len=0 MSS=1460 SACK_PERM TSval=1085992706 TSecr=2954149535 WS=1024
+6             1           172.28.0.4  53914        172.28.0.3  8080         53914 → 8080 [SYN] Seq=0 Win=64240 Len=0 MSS=1460 SACK_PERM TSval=3153551882 TSecr=0 WS=1024
+7             1           172.28.0.3  8080         172.28.0.4  53914        8080 → 53914 [RST, ACK] Seq=1 Ack=1 Win=0 Len=0
+
+--- recovered.pcap | filter: tcp.flags.syn == 1
+frame.number  tcp.stream  ip.src      tcp.srcport  ip.dst      tcp.dstport  _ws.col.info
+1             0           172.28.0.1  59916        172.28.0.4  80           59916 → 80 [SYN] Seq=0 Win=64240 Len=0 MSS=1460 SACK_PERM TSval=3349061175 TSecr=0 WS=1024
+2             0           172.28.0.4  80           172.28.0.1  59916        80 → 59916 [SYN, ACK] Seq=0 Ack=1 Win=65160 Len=0 MSS=1460 SACK_PERM TSval=1473751605 TSecr=3349061175 WS=1024
+6             1           172.28.0.4  34576        172.28.0.3  8000         34576 → 8000 [SYN] Seq=0 Win=64240 Len=0 MSS=1460 SACK_PERM TSval=2471963058 TSecr=0 WS=1024
+7             1           172.28.0.3  8000         172.28.0.4  34576        8000 → 34576 [SYN, ACK] Seq=0 Ack=1 Win=65160 Len=0 MSS=1460 SACK_PERM TSval=23535982 TSecr=2471963058 WS=1024
+
+--- recovered.pcap | filter: http
+frame.number  tcp.stream  ip.src      tcp.srcport  ip.dst      tcp.dstport  http.request.method  http.request.uri  http.response.code  http.response.phrase
+4             0           172.28.0.1  59916        172.28.0.4  80           GET                  /                                     
+9             1           172.28.0.4  34576        172.28.0.3  8000         GET                  /                                     
+13            1           172.28.0.3  8000         172.28.0.4  34576                                               200                 OK
+18            0           172.28.0.4  80           172.28.0.1  59916                                               200                 OK

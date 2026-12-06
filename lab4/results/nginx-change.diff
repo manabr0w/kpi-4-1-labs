@@ -1,0 +1,10 @@
+--- before: nginx.conf
++++ after: nginx.conf
+@@ -1,6 +1,6 @@
+ upstream app_backend {
+     zone app_backend 64k;
+-    server app:8000;
++    server app:8080;
+ }
+ 
+ server {

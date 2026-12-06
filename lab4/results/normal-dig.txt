@@ -1,0 +1,19 @@
+
+; <<>> DiG 9.18.25 <<>> @127.0.0.11 app
+; (1 server found)
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 15362
+;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 0
+
+;; QUESTION SECTION:
+;app.				IN	A
+
+;; ANSWER SECTION:
+app.			600	IN	A	172.28.0.3
+
+;; Query time: 0 msec
+;; SERVER: 127.0.0.11#53(127.0.0.11) (UDP)
+;; WHEN: Sun Dec 06 07:07:41 UTC 2026
+;; MSG SIZE  rcvd: 40
+
