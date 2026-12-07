@@ -14,10 +14,14 @@ INTERVAL   ?= 10
 COUNT      ?=
 ARGS        = --ssh-host $(SSH_HOST) --project $(PROJECT) --proxy-url $(PROXY_URL)
 DB         := $(PROJECT)-db-1
+SERVICE    ?= app
+SSH_BLOCK  := iptables -I INPUT -p tcp --dport 22 -j REJECT --reject-with tcp-reset
+SSH_UNBLOCK := iptables -D INPUT -p tcp --dport 22 -j REJECT --reject-with tcp-reset
 
 .DEFAULT_GOAL := all
 .PHONY: all help install lint versions vm-create vm-start vm-stop deploy ssh-check \
-        exec-demo inventory diff-demo monitor monitor-demo show-results clean-results clean
+        exec-demo inventory diff-demo restart-check monitor monitor-demo fault-demo ssh-down docker-down docker-up \
+        show-results clean-results clean
 
 all: install deploy inventory ## Install dependencies, deploy Lab 1 into the VM, run the full inventory
 
@@ -75,6 +79,9 @@ diff-demo: $(PY) ## Stop the DB between CLI and API polls to show difference det
 		wait; ssh $(SSH_HOST) 'docker start $(DB)' >/dev/null; \
 		sed -n '/=== 7/,/=== 8/p' $(OUT)/diff-demo.log; rm -f $(OUT)/diff-demo.log
 
+restart-check: $(PY) ## Restart a service (SERVICE=app) and verify that State.StartedAt is updated
+	$(APP) $(ARGS) --out $(OUT) restart-check --service $(SERVICE)
+
 monitor: $(PY) ## Periodic monitoring -> monitoring.csv (INTERVAL=10, COUNT= for endless, Ctrl+C to stop)
 	$(APP) $(ARGS) --out $(OUT) monitor --interval $(INTERVAL) $(if $(COUNT),--count $(COUNT))
 
@@ -84,6 +91,26 @@ monitor-demo: $(PY) ## Automated monitoring: normal -> DB stopped -> recovered (
 	@$(APP) $(ARGS) --out $(OUT) monitor --interval 5 --count 14 & \
 		sleep 17; ssh $(SSH_HOST) 'docker stop $(DB)' >/dev/null; \
 		sleep 25; ssh $(SSH_HOST) 'docker start $(DB)' >/dev/null; wait
+
+fault-demo: $(PY) ## Monitoring survives SSH and Docker Engine failures -> results/faults/monitoring.csv
+	@mkdir -p $(OUT)/faults
+	@rm -f $(OUT)/faults/monitoring.csv
+	@$(APP) $(ARGS) --out $(OUT)/faults monitor --interval 5 --count 18 & \
+		sleep 12; $(MAKE) -s ssh-down; \
+		sleep 30; $(MAKE) -s docker-down; \
+		sleep 20; $(MAKE) -s docker-up; wait
+
+ssh-down: ## Node failure: reject SSH (port 22) in the VM for 20 s, then unblock automatically
+	@ssh $(SSH_HOST) "sudo systemd-run --quiet --collect sh -c 'sleep 1; $(SSH_BLOCK); sleep 20; $(SSH_UNBLOCK)'"
+	@echo ">>> SSH to $(SSH_HOST) is blocked for 20 s"
+
+docker-down: ## Docker Engine failure: stop the docker service and its socket in the VM
+	@ssh $(SSH_HOST) 'sudo systemctl stop docker.socket docker.service'
+	@echo ">>> Docker Engine on $(SSH_HOST) is stopped"
+
+docker-up: ## Start Docker Engine in the VM and the Lab 1 containers again
+	@ssh $(SSH_HOST) 'sudo systemctl start docker.socket docker.service && docker compose -p $(PROJECT) start >/dev/null 2>&1'
+	@echo ">>> Docker Engine and project $(PROJECT) on $(SSH_HOST) are started"
 
 show-results: ## Print a short summary of the result files
 	@echo "--- $(OUT)/report.csv"; cat $(OUT)/report.csv 2>/dev/null || echo "(missing)"
@@ -95,7 +122,7 @@ show-results: ## Print a short summary of the result files
 		print('comparison: matched', len(d['comparison']['matched']), ' diffs', len(d['comparison']['diffs']))" 2>/dev/null || echo "(missing)"
 
 clean-results: ## Delete generated result files
-	rm -rf $(OUT)/inventory.json $(OUT)/report.csv $(OUT)/monitoring.csv $(OUT)/diff-demo $(OUT)/video
+	rm -rf $(OUT)/inventory.json $(OUT)/report.csv $(OUT)/monitoring.csv $(OUT)/restart-check.json $(OUT)/diff-demo $(OUT)/faults $(OUT)/video
 
 clean: ## Remove .venv and Python caches (results are kept)
 	rm -rf .venv __pycache__ netinv/__pycache__

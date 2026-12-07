@@ -12,7 +12,7 @@
 
 | Файл | Призначення |
 |---|---|
-| `main.py` | точка входу: підкоманди `exec`, `inventory`, `monitor` |
+| `main.py` | точка входу: підкоманди `exec`, `inventory`, `restart-check`, `monitor` |
 | `netinv/sshconfig.py` | читання параметрів вузла з `~/.ssh/config` (спільне для Paramiko і Docker SDK) |
 | `netinv/sshcli.py` | виконання команд через SSH (Paramiko): успіх / помилка команди / недоступний вузол |
 | `netinv/collect_cli.py` | збір через Docker CLI (`docker ps`, `docker inspect --format`, `docker port`) |
@@ -20,7 +20,8 @@
 | `netinv/model.py` | спільна нормалізована структура інвентаризації |
 | `netinv/checks.py` | таблиця «мережа → контейнери», перевірка публікації портів, порівняння CLI/API |
 | `netinv/httpcheck.py` | HTTP-перевірка через веб-проксі (`requests.get` з тайм-аутом) |
-| `netinv/monitor.py` | періодичний моніторинг → `monitoring.csv` |
+| `netinv/restart.py` | перезапуск сервісу і перевірка, що `State.StartedAt` оновився |
+| `netinv/monitor.py` | періодичний моніторинг → `monitoring.csv`; переживає збої SSH і Docker Engine |
 | `netinv/output.py` | збереження JSON/CSV, табличний вивід |
 | `vm/*.sh`, `vm/user-data.tpl` | створення/запуск/зупинка VM (cloud-init), розгортання ЛР1 у VM |
 | `results/` | сформовані файли: `inventory.json`, `report.csv`, `monitoring.csv` |
@@ -58,8 +59,11 @@ vm/deploy-lab1.sh
 | `make exec-demo` | обробка SSH: успіх, помилка команди, недоступний вузол |
 | `make inventory` | повний цикл → `results/inventory.json`, `results/report.csv` |
 | `make diff-demo` | зупинка БД між опитуваннями CLI і API → `results/diff-demo/` |
+| `make restart-check` | перезапуск сервісу (`SERVICE=app`) і перевірка `State.StartedAt` → `results/restart-check.json` |
 | `make monitor` | моніторинг (`INTERVAL=10`, `COUNT=` — до Ctrl+C) → `results/monitoring.csv` |
 | `make monitor-demo` | автоматичний моніторинг: норма → БД зупинена → відновлення |
+| `make fault-demo` | моніторинг під час збою SSH і зупинки Docker Engine → `results/faults/monitoring.csv` |
+| `make ssh-down` / `docker-down` / `docker-up` | збій SSH у VM на 20 с / зупинити / запустити Docker Engine і ЛР1 |
 | `make show-results` | коротке зведення файлів результатів |
 | `make clean-results` / `make clean` | видалити результати / `.venv` і кеш |
 
@@ -77,11 +81,12 @@ python3 -m venv .venv
 ```bash
 .venv/bin/python main.py exec "docker info --format '{{.ServerVersion}}'"
 .venv/bin/python main.py inventory
+.venv/bin/python main.py restart-check --service app
 .venv/bin/python main.py monitor --interval 10
 ```
 
 Загальні параметри (вказуються **перед** підкомандою): `--ssh-host lab2-vm`, `--ssh-port`, `--project lab1`, `--proxy-url http://127.0.0.1:18080/`, `--out results`, `--timeout 5`.
-Параметри підкоманд: `inventory --pause-between N` (пауза між опитуваннями CLI і API, с), `monitor --interval 10 --count N`.
+Параметри підкоманд: `inventory --pause-between N` (пауза між опитуваннями CLI і API, с), `restart-check --service app`, `monitor --interval 10 --count N`.
 
 Коди виходу: `0` — успіх, `1` — помилка команди / виявлено проблеми, `2` — вузол недоступний.
 
@@ -91,6 +96,8 @@ python3 -m venv .venv
 
 - **`inventory.json`** (`inventory`): `host`, `project`, `collected_at`; знімки `cli` і `api` у спільній структурі — для кожного контейнера `service`, `id` (повний), `name`, `image`, `state`, `started_at` (UTC), `networks` (мережа → IP), `ports` (`80/tcp -> 0.0.0.0:8080`); `network_table` (мережа → контейнери); `port_policy` (`meets requirements` / перелік порушень); `http` (два запити: статус, час, тіло; висновки `proxy_to_app`, `app_to_db`); `comparison` (`matched`, `only_cli`, `only_api`, `diffs`, `verdicts`).
 - **`report.csv`** (`inventory`): `category, check, object, status, details`; `status` — `OK` / `FAIL` / `DIFF` (CLI і API розійшлися) / `INFO`.
-- **`monitoring.csv`** (`monitor`): `time` (UTC, початок перевірки), `<сервіс>_state` для кожного сервісу, `http_status` (`ERR` — немає відповіді), `response_s`, `details` (`visits=N` або помилка). Файл дописується.
+- **`monitoring.csv`** (`monitor`): `time` (UTC, початок перевірки), `<сервіс>_state` для кожного сервісу (`unknown` — вузол недоступний), `node` (`ok` / `ssh_down` / `docker_down` / `api_error`), `http_status` (`ERR` — немає відповіді), `response_s`, `details` (`visits=N` або помилка). Файл дописується (новий створюється, якщо змінився заголовок). Збій SSH або Docker Engine не зупиняє моніторинг: перевірка записується з причиною, а підключення до Docker API відкривається знову на наступній перевірці.
+- **`restart-check.json`** (`restart-check`): ID, `State.Status`, `State.StartedAt` (API і CLI) до і після `docker compose restart`, HTTP-спроби після перезапуску, перелік перевірок.
+- **`faults/monitoring.csv`** (`make fault-demo`): норма → `ssh_down` → норма → `docker_down` → норма.
 - **`diff-demo/`**: прогін `--out results/diff-demo inventory --pause-between 15`, під час паузи БД зупинено — приклад виявленої відмінності CLI/API і її перевірки (`state changed between polls`).
 

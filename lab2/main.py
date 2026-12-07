@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import os
 import platform
 import sys
@@ -15,7 +16,7 @@ from pathlib import Path
 
 from docker.errors import DockerException
 
-from netinv import checks, collect_api, httpcheck, model, monitor, output
+from netinv import checks, collect_api, httpcheck, model, monitor, output, restart
 from netinv.collect_cli import CliCollector
 from netinv.sshcli import CommandError, NodeUnreachableError, SSHRunner
 
@@ -275,14 +276,45 @@ def cmd_monitor(args: argparse.Namespace) -> int:
         f"Monitoring project {args.project} on {args.ssh_host}: "
         f"every {args.interval} s -> {path} (Ctrl+C to stop)"
     )
-    client = collect_api.connect(args.ssh_host)
     try:
-        monitor.run(client, args.project, args.proxy_url, path, args.interval, args.count, args.timeout)
+        monitor.run(
+            args.ssh_host, args.project, args.proxy_url, path, args.interval, args.count, args.timeout
+        )
     except KeyboardInterrupt:
         print("\nMonitoring stopped.")
-    finally:
-        client.close()
     return EXIT_OK
+
+
+def cmd_restart(args: argparse.Namespace) -> int:
+    output.title(f"Restart of service '{args.service}' (project {args.project}) and State.StartedAt check")
+    with SSHRunner(args.ssh_host) as ssh:
+        client = collect_api.connect(args.ssh_host)
+        try:
+            result = restart.run(ssh, client, args.project, args.service, args.proxy_url, args.timeout)
+        finally:
+            client.close()
+    print(f"command over SSH: {result.command}  ({result.duration_s} s)")
+    output.table(
+        ("field", "before restart", "after restart"),
+        [
+            ("container ID", result.before.container_id[:12], result.after.container_id[:12]),
+            ("State.Status", result.before.state, result.after.state),
+            ("State.StartedAt (API)", result.before.started_api, result.after.started_api),
+            ("State.StartedAt (CLI)", result.before.started_cli, result.after.started_cli),
+        ],
+    )
+    for i, r in enumerate(result.http_attempts, 1):
+        body = " ".join(str(r.error or r.body).split())[:80]
+        print(f"HTTP after restart, attempt {i}: status {r.status or 'ERR'}, body {body}")
+    print()
+    output.table(
+        ("check", "result", "details"), [(n, "OK" if ok else "FAIL", d) for n, ok, d in result.checks]
+    )
+    path = Path(args.out) / "restart-check.json"
+    output.save_json(path, asdict(result) | {"ok": result.ok})
+    print(f"\nsaved: {path}")
+    print(f"SUMMARY: {'restart verified' if result.ok else 'restart check FAILED'}")
+    return EXIT_OK if result.ok else EXIT_FAILED
 
 
 def parse_args() -> argparse.Namespace:
@@ -325,11 +357,20 @@ def parse_args() -> argparse.Namespace:
     m.add_argument("--interval", type=float, default=10, help="polling interval, s (default: 10)")
     m.add_argument("--count", type=int, default=None, help="number of checks (default: until Ctrl+C)")
     m.set_defaults(func=cmd_monitor)
+
+    r = sub.add_parser("restart-check", help="restart a service and verify that State.StartedAt is updated")
+    r.add_argument("--service", default="app", help="Compose service to restart (default: app)")
+    r.set_defaults(func=cmd_restart)
     return p.parse_args()
 
 
 def main() -> None:
     args = parse_args()
+    # Paramiko logs tracebacks from its transport thread (docker-py resets the logger level),
+    # so its records are discarded: connection errors are handled and reported by the script itself.
+    paramiko_log = logging.getLogger("paramiko")
+    paramiko_log.addHandler(logging.NullHandler())
+    paramiko_log.propagate = False
     try:
         sys.exit(args.func(args))
     except NodeUnreachableError as e:
@@ -337,6 +378,9 @@ def main() -> None:
         sys.exit(EXIT_UNREACHABLE)
     except CommandError as e:
         print(f"[COMMAND ERROR] '{e.cmd}': {e}")
+        sys.exit(EXIT_FAILED)
+    except ValueError as e:
+        print(f"[ERROR] {e}")
         sys.exit(EXIT_FAILED)
     except DockerException as e:
         print(f"[DOCKER API ERROR] {e}")
