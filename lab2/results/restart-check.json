@@ -1,0 +1,65 @@
+{
+  "service": "app",
+  "command": "docker compose -p lab1 restart app",
+  "duration_s": 0.4,
+  "before": {
+    "container_id": "6f3286c5210fe60b1f978d22c0c6f8ec42c7b8edf208f139bd7187817dee5e14",
+    "state": "running",
+    "started_api": "2026-12-07T19:49:22.845405526Z",
+    "started_cli": "2026-12-07T19:49:22.845405526Z"
+  },
+  "after": {
+    "container_id": "6f3286c5210fe60b1f978d22c0c6f8ec42c7b8edf208f139bd7187817dee5e14",
+    "state": "running",
+    "started_api": "2026-12-07T19:50:44.790500762Z",
+    "started_cli": "2026-12-07T19:50:44.790500762Z"
+  },
+  "http_attempts": [
+    {
+      "ok": false,
+      "status": 502,
+      "elapsed": 0.0009,
+      "body": "<html>\r\n<head><title>502 Bad Gateway</title></head>\r\n<body>\r\n<center><h1>502 Bad Gateway</h1></center>\r\n<hr><center>nginx/1.30.7</center>\r\n</body>\r\n</html>\r\n",
+      "error": null
+    },
+    {
+      "ok": true,
+      "status": 200,
+      "elapsed": 0.0096,
+      "body": {
+        "container": "6f3286c5210f",
+        "service": "app",
+        "visits": 34
+      },
+      "error": null
+    }
+  ],
+  "checks": [
+    [
+      "same container (restart, not re-create)",
+      true,
+      "6f3286c5210f"
+    ],
+    [
+      "State.StartedAt updated",
+      true,
+      "+82 s"
+    ],
+    [
+      "StartedAt CLI = API",
+      true,
+      "2026-12-07T19:50:44.790500762Z"
+    ],
+    [
+      "state after restart",
+      true,
+      "running"
+    ],
+    [
+      "HTTP via proxy after restart",
+      true,
+      "status 200, attempt 2"
+    ]
+  ],
+  "ok": true
+}

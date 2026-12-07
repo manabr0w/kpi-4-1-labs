@@ -1,0 +1,19 @@
+﻿time,app_state,db_state,proxy_state,node,http_status,response_s,details
+2026-12-07T19:51:21Z,running,running,running,ok,200,0.0044,visits=35
+2026-12-07T19:51:26Z,running,running,running,ok,200,0.0036,visits=36
+2026-12-07T19:51:31Z,running,running,running,ok,200,0.0031,visits=37
+2026-12-07T19:51:36Z,unknown,unknown,unknown,ssh_down,200,0.0019,ssh_down: lab2-vm (127.0.0.1:2222): Error reading SSH protocol banner | http: visits=38
+2026-12-07T19:51:41Z,unknown,unknown,unknown,ssh_down,200,0.0029,ssh_down: lab2-vm (127.0.0.1:2222): Error reading SSH protocol banner | http: visits=39
+2026-12-07T19:51:46Z,unknown,unknown,unknown,ssh_down,200,0.0038,ssh_down: lab2-vm (127.0.0.1:2222): Error reading SSH protocol banner | http: visits=40
+2026-12-07T19:51:51Z,unknown,unknown,unknown,ssh_down,200,0.0016,ssh_down: lab2-vm (127.0.0.1:2222): Error reading SSH protocol banner | http: visits=41
+2026-12-07T19:51:56Z,running,running,running,ok,200,0.0017,visits=42
+2026-12-07T19:52:01Z,running,running,running,ok,200,0.0033,visits=43
+2026-12-07T19:52:06Z,unknown,unknown,unknown,docker_down,ERR,,"docker_down: Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running? | http: ConnectionError: ('Connection aborted.', ConnectionResetError(104, 'Connection reset by peer'))"
+2026-12-07T19:52:11Z,unknown,unknown,unknown,docker_down,ERR,,"docker_down: Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running? | http: ConnectionError: ('Connection aborted.', ConnectionResetError(104, 'Connection reset by peer'))"
+2026-12-07T19:52:16Z,unknown,unknown,unknown,docker_down,ERR,,"docker_down: Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running? | http: ConnectionError: ('Connection aborted.', ConnectionResetError(104, 'Connection reset by peer'))"
+2026-12-07T19:52:21Z,unknown,unknown,unknown,docker_down,ERR,,"docker_down: Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running? | http: ConnectionError: ('Connection aborted.', ConnectionResetError(104, 'Connection reset by peer'))"
+2026-12-07T19:52:26Z,running,running,running,ok,200,0.0051,visits=44
+2026-12-07T19:52:31Z,running,running,running,ok,200,0.0044,visits=45
+2026-12-07T19:52:36Z,running,running,running,ok,200,0.0024,visits=46
+2026-12-07T19:52:41Z,running,running,running,ok,200,0.0019,visits=47
+2026-12-07T19:52:46Z,running,running,running,ok,200,0.0019,visits=48
